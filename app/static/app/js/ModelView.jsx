@@ -379,6 +379,71 @@ class ModelView extends React.Component {
           let material = e.pointcloud.material;
           material.size = 1;
 
+//-------------------------------------------SGN-------------------------------------------------------
+//           const box = new THREE.Box3().setFromObject(e.pointcloud);
+//           const pivot = box.getCenter(new THREE.Vector3());
+//           const radius = box.getSize(new THREE.Vector3()).length() * 0.5;
+//           const height = radius * 0.3;
+//
+//           let angle = 0;
+
+
+
+//-------------------------------------------SGN-------------------------------------------------------
+          // === Rotating Point Around Fixed Pivot + Line ===
+
+          // Pivot point in your cloud
+//           const pivot = new THREE.Vector3(610867.297, 5277718.485, 462.289);
+//
+//           // Orbit parameters
+//           const radius = 100;   // meters
+//           const height = 50;    // meters above pivot
+          const box = e.pointcloud.boundingBox.clone();
+          const pivot = box.getCenter(new THREE.Vector3());
+
+          // Orbit params based on size of cloud
+          const radius = box.getSize(new THREE.Vector3()).length() * 0.5;
+          const height = radius * 0.3;
+
+          // Red sphere
+          const sphereGeom = new THREE.SphereGeometry(2, 16, 16);
+          const sphereMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+          const orbitPoint = new THREE.Mesh(sphereGeom, sphereMat);
+
+          // Initial position
+          orbitPoint.position.set(pivot.x + radius, pivot.y, pivot.z + height);
+          viewer.scene.scene.add(orbitPoint);
+
+          // Line (from sphere to pivot)
+          const lineMaterial = new THREE.LineBasicMaterial({ color: 0x00ff00 });
+          const lineGeom = new THREE.BufferGeometry().setFromPoints([orbitPoint.position.clone(), pivot]);
+          const orbitLine = new THREE.Line(lineGeom, lineMaterial);
+          viewer.scene.scene.add(orbitLine);
+
+          // Animate
+          let angle = 0;
+          viewer.addEventListener("update", () => {
+              angle += 0.01; // orbit speed
+
+              // Update sphere position
+              orbitPoint.position.set(
+                  pivot.x + radius * Math.cos(angle),
+                                      pivot.y + radius * Math.sin(angle),
+                                      pivot.z + height
+              );
+
+              // Update line geometry (always from sphere to pivot)
+              const positions = new Float32Array([
+                  orbitPoint.position.x, orbitPoint.position.y, orbitPoint.position.z,
+                  pivot.x, pivot.y, pivot.z
+              ]);
+              orbitLine.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+              orbitLine.geometry.attributes.position.needsUpdate = true;
+          });
+
+
+
+
           viewer.fitToScreen();
 
           if (getUnitSystem() === 'metric'){
@@ -387,6 +452,8 @@ class ModelView extends React.Component {
               viewer.setLengthUnitAndDisplayUnit('m', 'ft');
           }
 
+
+		
           // Load saved scene (if any)
           $.ajax({
               type: "GET",
@@ -461,6 +528,46 @@ class ModelView extends React.Component {
                 // at zero and recall fitToScreen
                 const pos = viewer.scene.view.position;
                 if (pos.x === 0 && pos.y === 0 && pos.z === 0) viewer.fitToScreen();
+
+
+                //-------------------------------------------SGN---------------------------------------------
+                // Compute bounding box center of the loaded point cloud
+                // After point cloud is loaded and added to scene:
+//                 scene.addPointCloud(e.pointcloud);
+//                 this.pointCloud = e.pointcloud;
+
+                //Compute bounding box center of the loaded point cloud
+//                 const box = new THREE.Box3().setFromObject(e.pointcloud);
+//                 const pivot = box.getCenter(new THREE.Vector3());
+//
+//                 const radius = box.getSize(new THREE.Vector3()).length() * 0.5; // Use radius proportional to model size
+//
+//                 const height = radius * 0.3;   // height above pivot (30% of radius, tweak as needed)
+//
+//           let angle = 0;
+// //
+// //           // Initialize camera position once
+//           scene.view.setView(
+//               new THREE.Vector3(pivot.x + radius, pivot.y, pivot.z + height), // camera position
+//                              pivot                                                          // look-at target
+//           );
+//
+//           // Orbit update loop
+//           viewer.addEventListener("update", () => {
+//               angle += 0.01; // orbit speed (smaller = slower)
+//
+//           const pos = new THREE.Vector3(
+//               pivot.x + radius * Math.cos(angle),
+//                                         pivot.y + radius * Math.sin(angle),
+//                                         pivot.z + height
+//           );
+//
+//           scene.view.setView(pos, pivot);
+//          });
+//
+//           //-------------------------------------------SGN---------------------------------------------
+
+
             };
 
             saveSceneInterval = setInterval(checkScene, 3000);
